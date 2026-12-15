@@ -2,10 +2,15 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-exec env -i \
-  PATH="$PWD/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
-  HOME="$HOME" \
-  TERM="${TERM:-xterm-256color}" \
+exec env \
+  -u AMENT_PREFIX_PATH \
+  -u CMAKE_PREFIX_PATH \
+  -u COLCON_PREFIX_PATH \
+  -u ROS_DISTRO \
+  -u ROS_VERSION \
+  -u ROS_PYTHON_VERSION \
+  -u AMENT_TRACE_SETUP_FILES \
+  -u AMENT_PYTHON_EXECUTABLE \
+  -u PYTHONPATH \
   PYTHONPATH="$PWD/src" \
-  PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
-  python -m pytest -v "$@"
+  "$PWD/.venv/bin/python" -m pytest -v -o addopts="" "$@"
