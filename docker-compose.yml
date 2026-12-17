@@ -1,0 +1,47 @@
+﻿services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: n_logi_pro_api
+    restart: unless-stopped
+    environment:
+      N_LOGI_PRO_DB_PATH: ${N_LOGI_PRO_DB_PATH:-/app/data/n_logi_pro.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://192.168.0.171:8080,https://192.168.0.171:8443}
+    volumes:
+      - n_logi_pro_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+    container_name: n_logi_pro_web
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  proxy:
+    image: caddy:2-alpine
+    container_name: n_logi_pro_proxy
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+      - "8443:8443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  n_logi_pro_data:
+  caddy_data:
